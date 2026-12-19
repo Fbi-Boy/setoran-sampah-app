@@ -1,22 +1,41 @@
-var data = []
-function proses(n,j,b,t){
-  var h
-  if(j=="plastik"){h=3000}
-  else if(j=="kertas"){h=1500}
-  else if(j=="logam"){h=7000}
-  else {console.log("jenis salah");return}
-  if(b<=0){console.log("berat salah");return}
-  var tot = h*b
-  if(t=="gold"){tot=tot+tot*0.1}
-  data.push({nama:n,jenis:j,berat:b,total:tot,tgl:new Date()})
-  console.log("sukses "+n+" "+tot)
-  return tot
+'use strict';
+
+const HARGA_PER_KG = Object.freeze({ plastik: 3000, kertas: 1500, logam: 7000 });
+const BONUS_MEMBER = Object.freeze({ gold: 0.1 });
+
+/**
+ * Membuat penyimpanan setoran baru (tanpa state global).
+ */
+function buatBukuSetoran() {
+  const daftar = [];
+
+  function catatSetoran({ nama, jenis, beratKg, level = 'reguler' }, tanggal = new Date()) {
+    const harga = HARGA_PER_KG[jenis];
+    if (harga === undefined) {
+      throw new Error(`Jenis sampah tidak valid: ${jenis}`);
+    }
+    if (!(beratKg > 0)) {
+      throw new Error('Berat harus lebih dari 0');
+    }
+    const subtotal = harga * beratKg;
+    const total = subtotal + subtotal * (BONUS_MEMBER[level] ?? 0);
+    const setoran = { nama, jenis, beratKg, total, tanggal };
+    daftar.push(setoran);
+    return setoran;
+  }
+
+  function ringkasan() {
+    return daftar.reduce(
+      (hasil, s) => ({
+        total: hasil.total + s.total,
+        beratKg: hasil.beratKg + s.beratKg,
+        jumlah: hasil.jumlah + 1,
+      }),
+      { total: 0, beratKg: 0, jumlah: 0 },
+    );
+  }
+
+  return { catatSetoran, ringkasan, semua: () => [...daftar] };
 }
-function laporan(){
-  var x=0
-  for(var i=0;i<data.length;i++){ x=x+data[i].total }
-  var y=0
-  for(var i=0;i<data.length;i++){ y=y+data[i].berat }
-  return {total:x,berat:y,jumlah:data.length}
-}
-module.exports={proses,laporan,data}
+
+module.exports = { buatBukuSetoran, HARGA_PER_KG };
